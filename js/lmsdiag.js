@@ -48,6 +48,14 @@ const WRITE_ONLY = new Set([
   "session_time"
 ]);
 
+const MAY_BE_UNINITIALIZED = new Set([
+  "scaled",
+  "min",
+  "max",
+  "raw",
+  "scaled_passing_score"
+]);
+
 class LMSDiag {
 
   terminated = false;
@@ -202,6 +210,7 @@ class LMSDiag {
 
   populateChildren(parentProp) {
     const result = doLMSGetValue(`${parentProp}._children`);
+    if (!result) return;
     const children = result.split(",");
     const youngest = this.getYoungest(parentProp);
 
@@ -228,10 +237,61 @@ class LMSDiag {
     const youngest = this.getYoungest(prop);
     if (WRITE_ONLY.has(youngest)) return;
 
-    const result = doLMSGetValue(prop);
-    if (result) {
-      this.apiData[prop] = result;
+    if (prop === "cmi.scaled_passing_score") {
+      this.populateScaledPassingScore(prop);
+      return;
     }
+
+    const result = doLMSGetValueResult(prop, { logErrors: false });
+    if (result.errCode === "0") {
+      if (result.value) {
+        this.apiData[prop] = result.value;
+      }
+      return;
+    }
+
+    if (result.errCode === "403" && MAY_BE_UNINITIALIZED.has(youngest)) {
+      this.log(`GetValue(${prop}) skipped. Value not initialized yet.`, "text-warning");
+      return;
+    }
+
+    this.log(`GetValue(${prop}) failed. ${result.errDescription}`, "text-danger");
+  }
+
+  populateScaledPassingScore(prop) {
+    const direct = doLMSGetValueResult(prop, { logErrors: false });
+    if (direct.errCode === "0") {
+      if (direct.value) {
+        this.apiData[prop] = direct.value;
+      }
+      return;
+    }
+
+    if (direct.errCode !== "403") {
+      this.log(`GetValue(${prop}) failed. ${direct.errDescription}`, "text-danger");
+      return;
+    }
+
+    const launchData = doLMSGetValueResult("cmi.launch_data", { logSuccess: false, logErrors: false });
+    if (launchData.errCode !== "0" || !launchData.value) {
+      this.log("GetValue(cmi.scaled_passing_score) skipped. scaledPassingScore is not configured.", "text-warning");
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(launchData.value);
+      const mapped = parsed?.scaledPassingScore;
+      if (mapped !== undefined && mapped !== null && mapped !== "") {
+        const resolved = mapped.toString();
+        this.apiData[prop] = resolved;
+        this.log(`GetValue: ${prop} resolved from cmi.launch_data (Received &quot;${resolved}&quot;)`);
+        return;
+      }
+    } catch (err) {
+      this.log(`GetValue(cmi.scaled_passing_score) skipped. Invalid cmi.launch_data JSON (${err.message}).`, "text-warning");
+    }
+
+    this.log("GetValue(cmi.scaled_passing_score) skipped. scaledPassingScore is not configured.", "text-warning");
   }
 
   getYoungest(prop) {

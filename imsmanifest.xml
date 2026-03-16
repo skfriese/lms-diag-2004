@@ -27,7 +27,7 @@
     </organization>
   </organizations>
   <resources>
-    <resource identifier="RES-SCO-1" type="webcontent" adlcp:scormType="sco" href="index.html">
+    <resource identifier="RES-SCO-1" type="webcontent" adlcp:scormType="sco" adlcp:dataFromLMS="{&quot;scaledPassingScore&quot;:&quot;0.65&quot;}" href="index.html">
       <file href="index.html" />
       <file href="css/styles.css" />
       <file href="js/main.js" />

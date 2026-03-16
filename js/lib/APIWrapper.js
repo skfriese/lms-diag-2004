@@ -45,23 +45,33 @@ function doLMSFinish() {
   return doLMSTerminate();
 }
 
-function doLMSGetValue(name) {
+function doLMSGetValueResult(name, options = {}) {
+  const { logSuccess = true, logErrors = true } = options;
   const api = getAPIHandle();
   if (api == null) {
     noAPI("doLMSGetValue");
-    return "";
+    return { value: "", errCode: "101", errDescription: "General Exception" };
   }
 
   const value = api.GetValue(name);
   const errCode = api.GetLastError().toString();
   if (errCode !== _NoError.toString()) {
     const errDescription = api.GetErrorString(errCode);
-    diag.log("GetValue(" + name + ") failed. " + errDescription, "text-danger");
-    return "";
+    if (logErrors) {
+      diag.log("GetValue(" + name + ") failed. " + errDescription, "text-danger");
+    }
+    return { value: "", errCode, errDescription };
   }
 
-  diag.log("GetValue: " + name + " executed successfully (Received &quot;" + value + "&quot;)");
-  return value.toString();
+  if (logSuccess) {
+    diag.log("GetValue: " + name + " executed successfully (Received &quot;" + value + "&quot;)");
+  }
+  return { value: value.toString(), errCode: _NoError.toString(), errDescription: "" };
+}
+
+function doLMSGetValue(name) {
+  const result = doLMSGetValueResult(name);
+  return result.value;
 }
 
 function doLMSSetValue(name, value) {

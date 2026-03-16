@@ -4,6 +4,33 @@
   margin:0 0 1em 0;
 }
 
+/* Strong, consistent keyboard focus indicators for interactive controls */
+button:focus,
+a:focus,
+.btn:focus,
+.list-group-item:focus
+{
+  outline: 3px solid #337ab7;
+  outline-offset: 2px;
+}
+
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+.btn:focus:not(:focus-visible),
+.list-group-item:focus:not(:focus-visible)
+{
+  outline: none;
+}
+
+button:focus-visible,
+a:focus-visible,
+.btn:focus-visible,
+.list-group-item:focus-visible
+{
+  outline: 3px solid #337ab7;
+  outline-offset: 2px;
+}
+
 #logs
 {
   height:300px;
@@ -13,7 +40,7 @@
 
 small
 {
-  font-color:#999;
+  color:#999;
 }
 
 .tab-pane .panel
@@ -21,6 +48,24 @@ small
   border-top: none;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
+}
+
+/* Better spacing/readability where multiple quick-action buttons are shown */
+.list-group-item .btn
+{
+  margin: .25em .35em .25em 0;
+}
+
+.list-group-item .form-inline .btn
+{
+  margin-right: 0;
+}
+
+/* Preserve Bootstrap list-group appearance when using buttons */
+.list-group > button.list-group-item
+{
+  width: 100%;
+  text-align: left;
 }
 
 #logs ul
